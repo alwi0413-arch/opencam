@@ -4,38 +4,57 @@ name: Open Camera Android APK
 on:
   push:
     branches: ["**"]
+
   pull_request:
     branches: ["**"]
+
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: opencamera-agp953-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    name: Build Open Camera APK
+    name: Build Open Camera APK AGP 9.5.3
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
     steps:
+      # 1. Download source code
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Verify project
+      # 2. Check project structure
+      - name: Verify project files
         shell: bash
         run: |
           set -euo pipefail
+
           test -f settings.gradle
           test -f build.gradle
           test -f app/build.gradle
           test -f app/src/main/AndroidManifest.xml
+          test -f gradle/wrapper/gradle-wrapper.properties
 
+          grep -q "gradle:9.5.3" build.gradle
+
+          grep -q "gradle-9.6.0-bin.zip" \
+            gradle/wrapper/gradle-wrapper.properties
+
+          echo "Project configuration verified."
+
+      # 3. Install JDK 17
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
+      # 4. Install Android SDK
       - name: Install Android SDK packages
         shell: bash
         run: |
@@ -55,60 +74,114 @@ jobs:
             exit 1
           fi
 
-          echo "Menggunakan sdkmanager: $SDKMANAGER"
+          echo "Using sdkmanager: $SDKMANAGER"
 
+          # Accept Android SDK licenses
           set +e
+
           yes | bash "$SDKMANAGER" \
             --sdk_root="$SDK_ROOT" --licenses
 
           LICENSE_STATUS=${PIPESTATUS[1]}
+
           set -e
 
           if [[ "$LICENSE_STATUS" -ne 0 ]]; then
-            echo "::error::Persetujuan lisensi SDK gagal"
+            echo "::error::Android SDK license acceptance failed"
             exit "$LICENSE_STATUS"
           fi
 
-          bash "$SDKMANAGER" --sdk_root="$SDK_ROOT" --install \
+          # Install required SDK packages
+          bash "$SDKMANAGER" \
+            --sdk_root="$SDK_ROOT" --install \
             "platforms;android-37" \
-            "build-tools;37.0.0" \
+            "build-tools;36.0.0" \
             "platform-tools"
 
           echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
 
-      - name: Set up Gradle 9.9.3
+          echo "Android SDK installation completed."
+
+      # 5. Install Gradle 9.6.0
+      - name: Set up Gradle 9.6.0
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: "9.9.3"
+          gradle-version: "9.6.0"
 
+      # 6. Generate Gradle Wrapper
       - name: Refresh Gradle Wrapper
         shell: bash
         run: |
           set -euo pipefail
+
           gradle wrapper \
-            --gradle-version 9.9.3 \
+            --gradle-version 9.6.0 \
             --distribution-type bin
 
           chmod +x ./gradlew
+
           ./gradlew --version
 
+      # 7. Build APK
       - name: Build Debug and Release APK
         shell: bash
         run: |
           set -euo pipefail
 
-          ./gradlew --no-daemon --stacktrace \
+          ./gradlew \
+            --no-daemon \
+            --stacktrace \
+            --warning-mode all \
             clean \
             :app:compileDebugJavaWithJavac \
             :app:processDebugResources \
             :app:assembleDebug \
             :app:assembleRelease
 
-      - name: Upload APK
+      # 8. Check APK output
+      - name: Verify APK outputs
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          echo "APK output files:"
+
+          find app/build/outputs/apk \
+            -type f -name '*.apk' -print 2>/dev/null || true
+
+          if [[ -f app/build/outputs/apk/debug/app-debug.apk ]]; then
+            echo "Debug APK successfully generated."
+
+            sha256sum app/build/outputs/apk/debug/app-debug.apk
+          else
+            echo "::warning::Debug APK belum ditemukan."
+          fi
+
+      # 9. Upload APK
+      - name: Upload APK Artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: OpenCamera-Indonesia-AGP-9.6-${{ github.run_number }}
+          name: OpenCamera-Indonesia-AGP-9.5.3-${{ github.run_number }}
           path: app/build/outputs/apk/**/*.apk
           if-no-files-found: warn
+          compression-level: 0
           retention-days: 14
+
+      # 10. Build failure information
+      - name: Failure Summary
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### BUILD FAILED"
+            echo ""
+            echo "Please check the first error in the build log."
+            echo ""
+            echo "- Android SDK installation"
+            echo "- Gradle configuration"
+            echo "- Java compilation"
+            echo "- Android resource processing"
+            echo "- Dependency resolution"
+          } >> "$GITHUB_STEP_SUMMARY"
