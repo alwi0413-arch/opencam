@@ -1,21 +1,11 @@
+
 apply plugin: 'com.android.application'
 
 android {
     namespace 'net.sourceforge.opencamera'
 
     compileSdk 36
-
     buildToolsVersion '36.0.0'
-
-    // Project ini menggunakan Java, tanpa source Kotlin.
-    enableKotlin = false
-
-    compileOptions {
-        encoding 'UTF-8'
-
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
 
     defaultConfig {
         applicationId 'net.sourceforge.opencamera'
@@ -24,8 +14,13 @@ android {
         targetSdkVersion 36
 
         testApplicationId 'net.sourceforge.opencamera.test'
-
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+
+    compileOptions {
+        encoding = 'UTF-8'
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
     buildTypes {
@@ -48,17 +43,14 @@ android {
 }
 
 dependencies {
-    // AndroidX
     implementation 'androidx.appcompat:appcompat:1.8.0'
 
     implementation 'androidx.legacy:legacy-support-v4:1.0.0'
 
     implementation 'androidx.exifinterface:exifinterface:1.4.2'
 
-    // Unit testing
     testImplementation 'junit:junit:4.13.2'
 
-    // Instrumentation testing
     androidTestImplementation 'androidx.test.ext:junit:1.3.0'
 
     androidTestImplementation 'androidx.test:runner:1.7.0'
