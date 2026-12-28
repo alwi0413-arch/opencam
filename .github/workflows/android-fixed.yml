@@ -94,7 +94,7 @@ jobs:
           # Install required SDK packages
           bash "$SDKMANAGER" \
             --sdk_root="$SDK_ROOT" --install \
-            "platforms;android-37" \
+            "platforms;android-36" \
             "build-tools;36.0.0" \
             "platform-tools"
 
