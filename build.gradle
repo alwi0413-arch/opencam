@@ -1,4 +1,3 @@
-
 // Top-level build file for Open Camera 1.57.1 Indonesia Mod.
 
 buildscript {
@@ -8,7 +7,7 @@ buildscript {
     }
 
     dependencies {
-        classpath 'com.android.tools.build:gradle:9.6.0'
+        classpath 'com.android.tools.build:gradle:9.5.3'
     }
 }
 
