@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="location_stamp_detail">Stamp lokasi detail</string>
+    <string name="location_stamp_detail_summary">Tampilkan teks kustom, alamat, koordinat GPS, dan waktu lokal pada preview kamera</string>
+    <string name="whatsapp_share">Kirim ke WhatsApp</string>
+</resources>
